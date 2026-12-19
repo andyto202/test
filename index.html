@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>羽球賽事追蹤器</title>
+<meta name="description" content="自己的羽球賽事追蹤表 — 報名截止、賽程、甘特圖、行事曆、我家小孩紀錄。" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#f8f9fa; --surface:#fff; --subtle:#f1f3f4; --hover:#f1f3f4;
+  --border:#dadce0; --border2:#e8eaed; --text:#202124; --sec:#5f6368; --muted:#80868b;
+  --blue:#1a73e8; --blue-text:#1967d2; --blue-bg:#e8f0fe;
+  --green:#188038; --green-bg:#e6f4ea; --red:#d93025; --red-bg:#fce8e6;
+  --amber:#b06000; --amber-bg:#fef7e0; --teal:#007b83; --teal-bg:#e4f7fb;
+  --indigo:#3949ab; --indigo-bg:#e8eaf6;
+  --shadow:0 1px 2px rgba(60,64,67,.08); --shadow2:-4px 0 24px rgba(32,33,36,.18);
+}
+html.dark{
+  --bg:#131314; --surface:#1e1f20; --subtle:#282a2c; --hover:#2d2f31;
+  --border:#3c4043; --border2:#2d2f31; --text:#e8eaed; --sec:#9aa0a6; --muted:#80868b;
+  --blue:#8ab4f8; --blue-text:#8ab4f8; --blue-bg:rgba(138,180,248,.16);
+  --green:#81c995; --green-bg:rgba(129,201,149,.16); --red:#f28b82; --red-bg:rgba(242,139,130,.16);
+  --amber:#fdd663; --amber-bg:rgba(253,214,99,.15); --teal:#78d9ec; --teal-bg:rgba(120,217,236,.15);
+  --indigo:#9fa8da; --indigo-bg:rgba(159,168,218,.16);
+  --shadow:0 1px 2px rgba(0,0,0,.3); --shadow2:-4px 0 28px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 'Inter','Noto Sans TC',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:'Roboto Mono',ui-monospace,monospace}
+.appbar{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.appbar-l,.appbar-r{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+h1{margin:0 4px 0 0;font-size:15px;font-weight:700}
+.btn,.seg-btn,.chip,.btn-icon{min-height:38px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:0 13px;font:inherit;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.12s;white-space:nowrap;touch-action:manipulation}
+.btn:hover,.seg-btn:hover,.chip:hover{background:var(--hover)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+html.dark .btn.primary{color:#131314}
+.btn.xs{min-height:34px;padding:0 11px;font-size:12.5px}
+.btn.icon{min-width:38px;padding:0;font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg .seg-btn{border:0;border-right:1px solid var(--border);border-radius:0}
+.seg .seg-btn:last-child{border-right:0}
+.seg-btn.active,.chip.active{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-text);font-weight:600}
+.wrap{max-width:1280px;margin:0 auto;padding:10px 14px 40px;display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow)}
+.panel-head{padding:9px 14px;border-bottom:1px solid var(--border2);background:var(--subtle);border-radius:10px 10px 0 0;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.panel-body{padding:11px 14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.label{font-size:13px;font-weight:700;color:var(--sec);min-width:44px}
+.search{height:38px;width:230px;max-width:100%;padding:0 11px;border:1px solid var(--border);border-radius:8px;background:var(--subtle);color:var(--text);font:inherit;outline:none}
+.search:focus{background:var(--surface);border-color:var(--blue)}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue);margin:0;cursor:pointer}
+.kpis{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none}
+.kpis::-webkit-scrollbar{display:none}
+.kpi{flex-shrink:0;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--subtle);color:var(--sec);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.kpi:hover,.kpi.active{border-color:var(--blue);color:var(--blue-text);background:var(--blue-bg)}
+.kpi b{font-family:'Roboto Mono',monospace}
+.tag{display:inline-flex;align-items:center;min-height:22px;padding:0 7px;border-radius:5px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.t-nat{background:var(--amber-bg);color:var(--amber)}.t-north{background:var(--blue-bg);color:var(--blue-text)}
+.t-mid{background:var(--teal-bg);color:var(--teal)}.t-south{background:var(--green-bg);color:var(--green)}
+.t-east{background:var(--red-bg);color:var(--red)}.t-muted{background:var(--subtle);color:var(--sec)}
+.t-live{background:var(--red);color:#fff}.t-open{background:var(--green-bg);color:var(--green)}
+.t-soon{background:var(--blue-bg);color:var(--blue-text)}.t-wait{background:var(--amber-bg);color:var(--amber)}
+.t-urgent{background:var(--red-bg);color:var(--red)}.t-done{background:var(--subtle);color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.card{border:1px solid var(--border);border-radius:10px;padding:11px 12px;background:var(--surface);cursor:pointer;transition:.12s}
+.card:hover{border-color:var(--blue);background:var(--hover)}
+.card.done{opacity:.72}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.card-title{font-weight:700;font-size:14px;line-height:1.3}
+.card-sub{font-size:12px;color:var(--sec);margin-top:2px}
+.card-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.star{border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;min-width:28px;min-height:28px;line-height:1;border-radius:6px}
+.star:hover{background:var(--subtle)}.star.on{color:#f9ab00}
+.group-head{font-weight:700;font-size:13px;padding:8px 2px 4px;display:flex;justify-content:space-between;color:var(--sec)}
+.group-head.click{cursor:pointer}
+.gantt-scroll{overflow-x:auto}
+.gantt{min-width:720px}
+.gantt-head,.gantt-row{display:grid;grid-template-columns:250px 1fr;align-items:center}
+.gantt-head{padding:7px 12px;border-bottom:1px solid var(--border);font-weight:600;color:var(--sec)}
+.months{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));text-align:center;font-family:'Roboto Mono',monospace}
+.gantt-row{padding:6px 12px;border-bottom:1px solid var(--border2);cursor:pointer}
+.gantt-row:hover{background:var(--hover)}
+.gantt-info{display:flex;align-items:center;gap:5px;padding-right:8px;overflow:hidden}
+.gantt-info .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.track{position:relative;height:26px;border-radius:4px;background:var(--subtle);background-image:linear-gradient(to right,var(--border2) 1px,transparent 1px);background-size:calc(100% / var(--cols,3)) 100%}
+.bar{position:absolute;top:4px;height:18px;border-radius:4px;z-index:2;overflow:hidden;white-space:nowrap;font-size:10px;line-height:18px;padding:0 3px}
+.bar.reg{background:repeating-linear-gradient(45deg,rgba(26,115,232,.22) 0 5px,rgba(26,115,232,.42) 5px 10px);border:1px solid var(--blue);color:var(--blue-text)}
+.bar.match{background:#1e8e3e;border:1px solid #137333;color:#fff}
+.bar.live{background:#d93025;border-color:#a50e0e}
+.today-line{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:5;pointer-events:none}
+.cal-head{padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--border)}
+.dow{padding:5px;text-align:center;font-size:12px;font-weight:600;color:var(--sec);background:var(--subtle)}
+.dow.we{color:var(--red)}
+.cell{min-height:78px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:4px;cursor:pointer;overflow:hidden}
+.cell:nth-child(7n){border-right:0}
+.cell.out{opacity:.45}.cell.today{background:var(--blue-bg)}.cell.sel{outline:2px solid var(--blue);outline-offset:-2px}
+.dnum{font-family:'Roboto Mono',monospace;font-size:12px;font-weight:600}
+.chip-ev{display:block;font-size:10px;padding:1px 3px;margin-top:2px;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--green-bg);color:var(--green)}
+.chip-ev.dl{background:var(--red-bg);color:var(--red)}.chip-ev.live{background:var(--red);color:#fff}
+.table-scroll{overflow-x:auto}
+table{width:100%;min-width:860px;border-collapse:collapse;text-align:left}
+th{padding:8px;font-size:12px;font-weight:600;color:var(--sec);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--border2);vertical-align:middle}
+tr.data{cursor:pointer}tr.data:hover{background:var(--hover)}tr.done{opacity:.7}
+.overlay{position:fixed;inset:0;background:rgba(32,33,36,.45);z-index:50;display:none}
+.overlay.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,96vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow2);z-index:51;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .2s}
+.drawer.open{transform:none}
+.drawer-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.drawer-body{padding:14px 16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+.drawer-foot{padding:12px 16px;border-top:1px solid var(--border)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.kv div{border:1px solid var(--border2);border-radius:6px;padding:6px 9px;background:var(--subtle)}
+.kv span{display:block;font-size:11px;color:var(--sec);font-weight:600}
+.kv b{font-weight:600;word-break:break-word}
+.kid-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:8px}
+textarea,select,.inp{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--subtle);color:var(--text);font:inherit;outline:none}
+textarea:focus,select:focus,.inp:focus{border-color:var(--blue);background:var(--surface)}
+textarea{min-height:64px;resize:vertical}
+.hint{font-size:12px;color:var(--muted)}
+.empty{padding:40px 16px;text-align:center;color:var(--sec)}
+details.simple{border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--surface)}
+summary{cursor:pointer;font-weight:600}
+.list-item{padding:7px 9px;border-radius:6px;background:var(--subtle);font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.warn{padding:8px 12px;border-radius:8px;background:var(--amber-bg);color:var(--amber);font-weight:600}
+@media(max-width:768px){
+  .seg-btn,.btn,.chip{min-height:42px}
+  .search{width:100%}
+  .gantt{min-width:620px}
+  .gantt-head,.gantt-row{grid-template-columns:190px 1fr}
+  .kv{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="appbar">
+  <div class="appbar-l">
+    <h1>🏸 羽球賽事追蹤器</h1>
+    <span class="tag t-muted mono" id="todayLabel"></span>
+  </div>
+  <div class="appbar-r">
+    <div class="seg" id="viewSeg">
+      <button class="seg-btn active" data-view="cards">卡片</button>
+      <button class="seg-btn" data-view="gantt">甘特圖</button>
+      <button class="seg-btn" data-view="calendar">行事曆</button>
+      <button class="seg-btn" data-view="table">表格</button>
+    </div>
+    <button class="btn xs" id="btnExport">⬇ CSV</button>
+    <button class="btn xs icon" id="btnTheme" title="深色模式">🌙</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="panel-head">篩選與排序 <span class="hint">資料只存在這支裝置，可匯出 CSV</span></div>
+    <div class="panel-body">
+      <div class="row">
+        <input class="search" id="search" placeholder="🔍 搜尋賽事、地點…" />
+        <div class="seg" id="horizonSeg">
+          <button class="seg-btn active" data-h="3m">3 個月</button>
+          <button class="seg-btn" data-h="8m">8 個月</button>
+          <button class="seg-btn" data-h="all">全部</button>
+        </div>
+        <label class="chip"><input type="checkbox" id="onlyFav" /> ⭐ 只看關注</label>
+        <label class="chip"><input type="checkbox" id="onlyKids" /> 👨‍👩‍👧 只看我家小孩</label>
+        <label class="chip"><input type="checkbox" id="onlyUnpaid" /> 💸 只看待繳費</label>
+        <button class="btn xs" id="btnReset">✕ 重設</button>
+      </div>
+      <div class="row" id="regionRow"><span class="label">地區</span></div>
+      <div class="row" id="statusRow"><span class="label">狀態</span></div>
+      <div class="row" id="sortRow"><span class="label">排序</span></div>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+  <div id="conflict" class="warn" style="display:none"></div>
+
+  <div id="view-cards"></div>
+  <div id="view-gantt" style="display:none"></div>
+  <div id="view-calendar" style="display:none"></div>
+  <div id="view-table" style="display:none"></div>
+
+  <details class="simple">
+    <summary>使用說明 / 怎麼改賽事資料</summary>
+    <div style="padding-top:8px" class="hint">
+      用文字編輯器打開 <span class="mono">index.html</span>，找到最上方的
+      <span class="mono">const EVENTS = [ ... ]</span>，照格式新增或修正賽事即可。
+      欄位：<span class="mono">id, title, region, type, venue, regStart, regEnd, matchStart, matchEnd, url</span>。
+      改完存檔 → 在 GitHub Desktop 按 Commit → Push，幾十秒後網站就會更新。
+      「我家小孩」要先按下方按鈕新增名字，再到賽事詳情裡標記狀態。
+    </div>
+  </details>
+
+  <div class="panel">
+    <div class="panel-head">紀錄與留言 <button class="btn xs" id="btnExportNotes">⬇ 匯出紀錄</button></div>
+    <div class="panel-body">
+      <div class="row">
+        <input class="inp" id="cAuthor" placeholder="你的稱呼" style="width:130px" />
+        <select id="cType" style="width:130px"><option>情報補充</option><option>賽程名單</option><option>日期勘誤</option></select>
+        <input class="inp" id="cContent" placeholder="寫下更新紀錄…" />
+        <button class="btn primary" id="btnAddNote">＋ 新增</button>
+      </div>
+      <div id="noteList" class="list" style="display:flex;flex-direction:column;gap:5px"></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="btn xs" id="btnAddKid">＋ 新增小孩</button>
+    <button class="btn xs" id="btnManageKid">⚙ 管理小孩</button>
+    <span class="hint" id="kidNames"></span>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <b id="dTitle" style="font-size:16px"></b>
+      <button class="btn xs" id="dClose">✕ 關閉</button>
+    </div>
+    <div id="dTags" class="row"></div>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+  <div class="drawer-foot"><button class="btn primary" id="dDone" style="width:100%;height:44px">關閉</button></div>
+</aside>
+
+<script>
+/* =========================================================
+   1. 賽事資料 — 在這裡新增 / 修改你的賽事
+   ========================================================= */
+const EVENTS = [
+  {id:'e01',title:'全國國小盃',region:'全國',type:'團體',venue:'臺北市立體育館',regStart:'2026-12-01',regEnd:'2026-12-20',matchStart:'2027-01-15',matchEnd:'2027-01-20',url:''},
+  {id:'e02',title:'北區預選賽',region:'北區',type:'個人',venue:'桃園市立體育館',regStart:'2026-12-05',regEnd:'2026-12-25',matchStart:'2027-01-08',matchEnd:'2027-01-10',url:''},
+  {id:'e03',title:'樂穎盃',region:'北區',type:'團體',venue:'新北市政府體育館',regStart:'2026-12-10',regEnd:'2027-01-05',matchStart:'2027-02-06',matchEnd:'2027-02-08',url:''},
+  {id:'e04',title:'生麗盃',region:'中區',type:'團體',venue:'臺中市立體育館',regStart:'2027-01-03',regEnd:'2027-01-20',matchStart:'2027-03-13',matchEnd:'2027-03-15',url:''},
+  {id:'e05',title:'新北青年盃',region:'北區',type:'個人',venue:'新北市立体育馆',regStart:'2026-12-15',regEnd:'2027-01-10',matchStart:'2027-02-20',matchEnd:'2027-02-22',url:''},
+  {id:'e06',title:'高雄市長盃',region:'南區',type:'團體',venue:'高雄市立體育館',regStart:'2027-01-05',regEnd:'2027-01-25',matchStart:'2027-03-27',matchEnd:'2027-03-29',url:''},
+  {id:'e07',title:'宜蘭中小運',region:'東區',type:'團體',venue:'宜蘭縣立體育館',regStart:'2026-11-20',regEnd:'2026-12-10',matchStart:'2027-01-18',matchEnd:'2027-01-22',url:''},
+  {id:'e08',title:'花蓮中正盃',region:'東區',type:'個人',venue:'花蓮縣立體育館',regStart:'2027-02-01',regEnd:'2027-02-20',matchStart:'2027-04-10',matchEnd:'2027-04-12',url:''},
+  {id:'e09',title:'竹林山觀音寺盃',region:'北區',type:'團體',venue:'新北林口體育館',regStart:'2026-11-01',regEnd:'2026-11-15',matchStart:'2026-11-28',matchEnd:'2026-11-29',url:''},
+  {id:'e10',title:'聖誕舞動山水盃',region:'北區',type:'團體',venue:'泰山運動中心',regStart:'2026-11-10',regEnd:'2026-11-30',matchStart:'2026-12-25',matchEnd:'2026-12-26',url:''},
+  {id:'e11',title:'群岳盃元旦場',region:'北區',type:'團體',venue:'臺北體育館',regStart:'2026-11-01',regEnd:'2026-11-20',matchStart:'2027-01-01',matchEnd:'2027-01-03',url:''},
+  {id:'e12',title:'諸羅山盃',region:'中區',type:'個人',venue:'嘉義市立體育館',regStart:'2027-01-10',regEnd:'2027-02-05',matchStart:'2027-03-06',matchEnd:'2027-03-08',url:''}
+];
+
+/* =========================================================
+   2. 小工具
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const REGIONS = ['全國','北區','中區','南區','東區'];
+const STATUS_ORDER = ['報名中','即將開放','待開賽','比賽中','報名待定','已結束'];
+const KID_ST = {w:{label:'👀 考慮中'},u:{label:'💸 待繳費'},d:{label:'✅ 已完成'}};
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function todayISO(){return new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);}
+let TODAY = todayISO();
+function utc(s){const a=s.split('-').map(Number);return Date.UTC(a[0],a[1]-1,a[2]);}
+function diff(a,b){return Math.round((utc(b)-utc(a))/86400000);}
+function addDays(s,n){return new Date(utc(s)+n*86400000).toISOString().slice(0,10);}
+function addMonths(s,n){const a=s.split('-').map(Number);return new Date(Date.UTC(a[0],a[1]-1+n,1)).toISOString().slice(0,7);}
+function monthEnd(ym){const a=ym.split('-').map(Number);return new Date(Date.UTC(a[0],a[1],0)).toISOString().slice(0,10);}
+function md(s){return s?`${+s.slice(5,7)}/${+s.slice(8,10)}`:'—';}
+function dow(s){return '日一二三四五六'[new Date(utc(s)).getUTCDay()];}
+
+function load(k,fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb;}catch(e){return fb;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+
+const S = {
+  view:'cards', horizon:'3m', regions:new Set(REGIONS), statuses:new Set(),
+  search:'', sort:'match', onlyFav:false, onlyKids:false, onlyUnpaid:false,
+  favs:new Set(load('bad_favs',[])),
+  kids:load('bad_kids',[]),
+  kidEntries:load('bad_kidentries',{}),
+  notes:load('bad_notes',[]),
+  theme:localStorage.getItem('bad_theme')||'',
+  calMonth:TODAY.slice(0,7), calDay:null, doneOpen:false, selected:null
+};
+
+function status(ev){
+  const t=TODAY;
+  if(ev.matchEnd<t)return '已結束';
+  if(ev.matchStart<=t&&t<=ev.matchEnd)return '比賽中';
+  if(ev.regStart&&t<ev.regStart)return '即將開放';
+  if(ev.regEnd&&t<=ev.regEnd)return '報名中';
+  if(ev.regEnd&&ev.regEnd<t)return '待開賽';
+  return '報名待定';
+}
+function regionTag(r){const cls={'全國':'t-nat','北區':'t-north','中區':'t-mid','南區':'t-south','東區':'t-east'}[r]||'t-muted';return `<span class="tag ${cls}">${esc(r)}</span>`;}
+function statusTag(st){
+  const cls={'報名中':'t-open','即將開放':'t-soon','待開賽':'t-wait','比賽中':'t-live','報名待定':'t-muted','已結束':'t-done'}[st]||'t-muted';
+  return `<span class="tag ${cls}">${esc(st)}</span>`;
+}
+function isUrgent(ev){return status(ev)==='報名中'&&ev.regEnd&&diff(TODAY,ev.regEnd)<=7;}
+function hasKid(ev){const e=S.kidEntries[ev.id]||{};return Object.keys(e).some(k=>k!=='__note');}
+function kidUnpaid(ev){return Object.values(S.kidEntries[ev.id]||{}).some(v=>v.st==='u');}
+
+function inHorizon(ev){
+  if(S.horizon==='all')return true;
+  const end=monthEnd(addMonths(TODAY.slice(0,7),S.horizon==='3m'?2:7));
+  return ev.matchEnd>=TODAY&&ev.matchStart<=end;
+}
+function getList(){
+  let l=EVENTS.filter(ev=>{
+    if(!inHorizon(ev))return false;
+    if(!S.regions.has(ev.region))return false;
+    if(S.statuses.size&&!S.statuses.has(status(ev)))return false;
+    if(S.onlyFav&&!S.favs.has(ev.id))return false;
+    if(S.onlyKids&&!hasKid(ev))return false;
+    if(S.onlyUnpaid&&!kidUnpaid(ev))return false;
+    if(S.search){const q=S.search.toLowerCase();if(!(ev.title+ev.venue+ev.region+ev.type).toLowerCase().includes(q))return false;}
+    return true;
+  });
+  const key={match:e=>e.matchStart,reg:e=>e.regEnd||'9999',urgent:e=>e.regEnd||'9999',title:e=>e.title}[S.sort];
+  l.sort((a,b)=>key(a).localeCompare(key(b)));
+  return l;
+}
+
+/* =========================================================
+   3. 渲染
+   ========================================================= */
+function renderFilters(){
+  $('#regionRow').innerHTML='<span class="label">地區</span>'+REGIONS.map(r=>`<label class="chip ${S.regions.has(r)?'active':''}"><input type="checkbox" data-region="${r}" ${S.regions.has(r)?'checked':''}/>${r}</label>`).join('');
+  $('#statusRow').innerHTML='<span class="label">狀態</span>'+STATUS_ORDER.map(st=>`<label class="chip ${S.statuses.has(st)?'active':''}"><input type="checkbox" data-status="${st}" ${S.statuses.has(st)?'checked':''}/>${st}</label>`).join('');
+  $('#sortRow').innerHTML='<span class="label">排序</span>'+[['match','比賽日'],['reg','報名截止'],['urgent','即將截止'],['title','名稱']].map(([k,n])=>`<button class="seg-btn ${S.sort===k?'active':''}" data-sort="${k}">${n}</button>`).join('');
+  $$('#viewSeg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===S.view));
+  $$('#horizonSeg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.h===S.horizon));
+  $('#kidNames').textContent=S.kids.length?'小孩：'+S.kids.map(k=>k.name).join('、'):'尚未新增小孩';
+}
+function renderKpis(list){
+  const c=st=>list.filter(e=>status(e)===st).length;
+  const items=[['全部',list.length,''],['報名中',c('報名中'),'t-open'],['即將開放',c('即將開放'),'t-soon'],['待開賽',c('待開賽'),'t-wait'],['比賽中',c('比賽中'),'t-live'],['已結束',c('已結束'),'t-done'],['⭐ 關注',list.filter(e=>S.favs.has(e.id)).length,'']];
+  $('#kpis').innerHTML=items.map(([n,v,cls])=>`<button class="kpi ${S.statuses.has(n)?'active':''}" data-kpi="${n}">${n} <b>${v}</b></button>`).join('');
+}
+function renderConflicts(list){
+  const marked=list.filter(hasKid);
+  const hits=[];
+  for(let i=0;i<marked.length;i++)for(let j=i+1;j<marked.length;j++){
+    const a=marked[i],b=marked[j];
+    if(a.matchStart<=b.matchEnd&&b.matchStart<=a.matchEnd)hits.push(`${a.title} × ${b.title}`);
+  }
+  const el=$('#conflict');
+  el.style.display=hits.length?'block':'none';
+  el.textContent=hits.length?`⚠️ 撞期提醒：${hits.slice(0,4).join('、')}${hits.length>4?' …':''}`:'';
+}
+function cardHtml(ev){
+  const st=status(ev),done=st==='已結束';
+  const dl=isUrgent(ev)?`<span class="tag t-urgent">🔥 ${md(ev.regEnd)} 截止</span>`:'';
+  const kids=hasKid(ev)?`<span class="tag t-north">👨‍👩‍👧 ${Object.entries(S.kidEntries[ev.id]).filter(([id])=>id!=='__note').map(([id,v])=>`${esc((S.kids.find(k=>k.id===id)||{}).name||'')}:${KID_ST[v.st]?.label||''}`).join(' / ')}</span>`:'';
+  return `<div class="card ${done?'done':''}" data-open="${ev.id}">
+    <div class="card-top"><div><div class="card-title">${esc(ev.title)}</div><div class="card-sub">📍 ${esc(ev.venue)}</div></div>
+      <button class="star ${S.favs.has(ev.id)?'on':''}" data-fav="${ev.id}" title="關注">${S.favs.has(ev.id)?'★':'☆'}</button></div>
+    <div class="card-meta">${regionTag(ev.region)}<span class="tag t-muted">${esc(ev.type)}</span>${statusTag(st)}${dl}${kids}</div>
+    <div class="card-sub mono" style="margin-top:7px">報名 ${md(ev.regStart)}–${md(ev.regEnd)}　｜　比賽 ${md(ev.matchStart)}–${md(ev.matchEnd)}</div>
+  </div>`;
+}
+function renderCards(list){
+  const active=list.filter(e=>status(e)!=='已結束');
+  const done=list.filter(e=>status(e)==='已結束').sort((a,b)=>b.matchStart.localeCompare(a.matchStart));
+  let h='';
+  STATUS_ORDER.filter(s=>s!=='已結束').forEach(st=>{
+    const g=active.filter(e=>status(e)===st);
+    if(g.length)h+=`<div class="group-head"><span>${st}</span><span class="mono">${g.length} 場</span></div><div class="grid">${g.map(cardHtml).join('')}</div>`;
+  });
+  if(done.length)h+=`<div class="group-head click" data-done="1"><span>${S.doneOpen?'▾':'▸'} 🏁 已完賽 (${done.length})</span><span class="tag t-muted">${S.doneOpen?'收折':'展開'}</span></div>`+(S.doneOpen?`<div class="grid">${done.map(cardHtml).join('')}</div>`:'');
+  $('#view-cards').innerHTML=h||'<div class="empty">沒有符合條件的賽事，試著放寬篩選。</div>';
+}
+function renderGantt(list){
+  const n=S.horizon==='all'?6:(S.horizon==='3m'?3:8);
+  const start=TODAY.slice(0,7),end=monthEnd(addMonths(start,n-1)),total=diff(start,end)+1;
+  const pos=d=>`${Math.max(0,Math.min(100,diff(start,d)/total*100))}%`;
+  const bar=(a,b,cls,label)=>{
+    const l=Math.max(0,diff(start,a)),r=Math.min(total,diff(start,b)+1);
+    if(r<=0||l>=total)return '';
+    const w=(r-l)/total*100;
+    return `<div class="bar ${cls}" style="left:${l/total*100}%;width:${w}%" title="${esc(label)}">${w>9?esc(label):''}</div>`;
+  };
+  const months=Array.from({length:n},(_,i)=>`<div>${+addMonths(start,i).slice(5,7)}月</div>`).join('');
+  let rows='';
+  STATUS_ORDER.filter(s=>s!=='已結束').forEach(st=>{
+    const g=list.filter(e=>status(e)===st);
+    if(!g.length)return;
+    rows+=`<div class="group-head"><span>${st}</span><span class="mono">${g.length}</span></div>`;
+    g.forEach(ev=>{
+      const cls=status(ev)==='比賽中'?'live':'match';
+      rows+=`<div class="gantt-row" data-open="${ev.id}"><div class="gantt-info"><button class="star ${S.favs.has(ev.id)?'on':''}" data-fav="${ev.id}">${S.favs.has(ev.id)?'★':'☆'}</button><span class="t">${esc(ev.title)}</span>${regionTag(ev.region)}</div>
+        <div class="track">${bar(ev.regStart,ev.regEnd,'reg',`報名 ${md(ev.regEnd)}`)}${bar(ev.matchStart,ev.matchEnd,cls,`${md(ev.matchStart)}–${md(ev.matchEnd)}`)}<div class="today-line" style="left:${pos(TODAY)}"></div></div></div>`;
+    });
+  });
+  $('#view-gantt').innerHTML=`<div class="panel"><div class="panel-body">
+    <div class="gantt-scroll"><div class="gantt" style="--cols:${n}">
+      <div class="gantt-head"><div>賽事</div><div class="months" style="--cols:${n}">${months}</div></div>${rows||'<div class="empty">沒有符合條件的賽事</div>'}
+    </div></div></div></div>`;
+}
+function renderCalendar(list){
+  const ym=S.calMonth,[y,m]=ym.split('-').map(Number);
+  const first=`${ym}-01`,startDow=new Date(y,m-1,1).getDay(),dim=new Date(y,m,0).getDate();
+  const cellsN=Math.ceil((startDow+dim)/7)*7,gridStart=addDays(first,-startDow),monthEndD=`${ym}-${String(dim).padStart(2,'0')}`;
+  const matchOn=d=>list.filter(e=>e.matchStart<=d&&d<=e.matchEnd);
+  const dlOn=d=>list.filter(e=>e.regEnd===d&&status(e)!=='已結束');
+  let cells='';
+  for(let i=0;i<cellsN;i++){
+    const d=addDays(gridStart,i),out=d.slice(0,7)!==ym,ms=matchOn(d),dl=dlOn(d);
+    const chips=[...dl.map(e=>`<span class="chip-ev dl" title="${esc(e.title)}">截 ${esc(e.title)}</span>`),...ms.map(e=>`<span class="chip-ev ${status(e)==='比賽中'?'live':''}" title="${esc(e.title)}">${esc(e.title)}</span>`)].slice(0,3).join('');
+    cells+=`<div class="cell ${out?'out':''} ${d===TODAY?'today':''} ${d===S.calDay?'sel':''}" data-day="${d}"><span class="dnum">${+d.slice(8,10)}</span>${chips}</div>`;
+  }
+  let agenda,events;
+  if(S.calDay){agenda=`${+S.calDay.slice(5,7)}/${+S.calDay.slice(8,10)}（週${dow(S.calDay)}）`;events=matchOn(S.calDay);}
+  else{agenda=`${m} 月比賽`;events=list.filter(e=>e.matchStart<=monthEndD&&e.matchEnd>=first);}
+  events=[...events].sort((a,b)=>a.matchStart.localeCompare(b.matchStart));
+  $('#view-calendar').innerHTML=`<div class="panel"><div class="cal-head"><button class="btn xs" data-cal="-1">‹ 上月</button><b style="font-size:15px">${y} 年 ${m} 月</b><div class="row"><button class="btn xs" data-cal="0">今天</button><button class="btn xs" data-cal="1">下月 ›</button></div></div>
+    <div class="cal-grid">${['日','一','二','三','四','五','六'].map((w,i)=>`<div class="dow ${i===0||i===6?'we':''}">${w}</div>`).join('')}${cells}</div></div>
+    <div class="group-head"><span>📋 ${agenda}・${events.length} 場</span>${S.calDay?`<button class="btn xs" data-cal-day="">看整個月</button>`:''}</div>
+    <div class="grid">${events.length?events.map(cardHtml).join(''):'<div class="empty">這段期間沒有比賽</div>'}</div>`;
+}
+function renderTable(list){
+  const rows=list.map(ev=>{
+    const st=status(ev);
+    return `<tr class="data ${st==='已結束'?'done':''}" data-open="${ev.id}"><td><button class="star ${S.favs.has(ev.id)?'on':''}" data-fav="${ev.id}">${S.favs.has(ev.id)?'★':'☆'}</button></td>
+      <td><b>${esc(ev.title)}</b></td><td>${regionTag(ev.region)}</td><td>${esc(ev.type)}</td>
+      <td class="mono">${md(ev.regStart)}</td><td class="mono">${md(ev.regEnd)}</td><td class="mono">${md(ev.matchStart)}</td><td class="mono">${md(ev.matchEnd)}</td>
+      <td>${statusTag(st)}${isUrgent(ev)?' <span class="tag t-urgent">🔥</span>':''}</td><td>${hasKid(ev)?'👨‍👩‍👧':'—'}</td></tr>`;
+  }).join('');
+  $('#view-table').innerHTML=`<div class="panel"><div class="table-scroll"><table><thead><tr><th></th><th>賽事</th><th>區域</th><th>類型</th><th>報名起</th><th>報名迄</th><th>比賽起</th><th>比賽迄</th><th>狀態</th><th>我家小孩</th></tr></thead><tbody>${rows||'<tr><td colspan="10" class="empty">沒有符合條件的賽事</td></tr>'}</tbody></table></div></div>`;
+}
+function renderNotes(){
+  $('#noteList').innerHTML=S.notes.slice(0,30).map(n=>`<div class="list-item"><span class="tag t-muted">${esc(n.type)}</span><b>${esc(n.author)}</b><span class="mono hint">${esc(n.time)}</span><span>${esc(n.content)}</span></div>`).join('')||'<div class="hint">還沒有紀錄。</div>';
+}
+function render(){
+  renderFilters();
+  const list=getList();
+  renderKpis(list);renderConflicts(list);
+  if(S.view==='cards')renderCards(list);
+  else if(S.view==='gantt')renderGantt(list);
+  else if(S.view==='calendar')renderCalendar(list);
+  else renderTable(list);
+  ['cards','gantt','calendar','table'].forEach(v=>$('#view-'+v).style.display=v===S.view?'':'none');
+  renderNotes();
+}
+
+/* =========================================================
+   4. 詳情抽屜
+   ========================================================= */
+function openDrawer(id){
+  const ev=EVENTS.find(e=>e.id===id);if(!ev)return;
+  S.selected=id;
+  const st=status(ev);
+  $('#dTitle').textContent=ev.title;
+  $('#dTags').innerHTML=regionTag(ev.region)+`<span class="tag t-muted">${esc(ev.type)}</span>`+statusTag(st)+(isUrgent(ev)?'<span class="tag t-urgent">🔥 即將截止</span>':'');
+  const entries=S.kidEntries[id]||{};
+  const kidsHtml=S.kids.length?S.kids.map(k=>{
+    const cur=entries[k.id]||{};
+    return `<div class="kid-row"><b>${esc(k.name)}</b>${Object.keys(KID_ST).map(s=>`<button class="btn xs ${cur.st===s?'primary':''}" data-kid="${k.id}" data-st="${s}">${KID_ST[s].label}</button>`).join('')}</div>`;
+  }).join(''):'<div class="hint">先在下方「新增小孩」。</div>';
+  $('#dBody').innerHTML=`<div class="kv">
+    <div><span>📍 地點</span><b>${esc(ev.venue)}</b></div><div><span>狀態</span><b>${esc(st)}</b></div>
+    <div><span>報名起</span><b class="mono">${ev.regStart}</b></div><div><span>報名截止</span><b class="mono">${ev.regEnd}</b></div>
+    <div><span>比賽起</span><b class="mono">${ev.matchStart}</b></div><div><span>比賽迄</span><b class="mono">${ev.matchEnd}</b></div>
+    <div><span>報名倒數</span><b class="mono">${ev.regEnd?diff(TODAY,ev.regEnd)+' 天':'—'}</b></div><div><span>類型</span><b>${esc(ev.type)}</b></div>
+  </div>
+  ${ev.url?`<a class="btn" href="${esc(ev.url)}" target="_blank" rel="noopener">🔗 打開官方章程</a>`:''}
+  <div><b>👨‍👩‍👧 我家小孩報名狀態</b></div>${kidsHtml}
+  <div><b>📝 備註</b><textarea id="dNote" placeholder="組別、搭檔、繳費情形…">${esc((entries.__note)||'')}</textarea></div>`;
+  $('#overlay').classList.add('open');$('#drawer').classList.add('open');
+}
+function closeDrawer(){$('#overlay').classList.remove('open');$('#drawer').classList.remove('open');S.selected=null;}
+
+/* =========================================================
+   5. 事件處理
+   ========================================================= */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-fav],[data-open],[data-region],[data-status],[data-sort],[data-kpi],[data-view],[data-h],[data-done],[data-cal],[data-day],[data-cal-day]');
+  if(!t)return;
+  const fav=t.dataset.fav;
+  if(fav){e.stopPropagation();S.favs.has(fav)?S.favs.delete(fav):S.favs.add(fav);save('bad_favs',[...S.favs]);render();return;}
+  if(t.dataset.region){const r=t.dataset.region;S.regions.has(r)?S.regions.delete(r):S.regions.add(r);render();return;}
+  if(t.dataset.status){const s=t.dataset.status;S.statuses.has(s)?S.statuses.delete(s):S.statuses.add(s);render();return;}
+  if(t.dataset.sort){S.sort=t.dataset.sort;render();return;}
+  if(t.dataset.view){S.view=t.dataset.view;render();return;}
+  if(t.dataset.h){S.horizon=t.dataset.h;render();return;}
+  if(t.dataset.done){S.doneOpen=!S.doneOpen;render();return;}
+  if(t.dataset.kpi){const n=t.dataset.kpi;if(n==='全部'){S.statuses.clear();}else if(n==='⭐ 關注'){S.onlyFav=!S.onlyFav;$('#onlyFav').checked=S.onlyFav;}else{S.statuses.clear();S.statuses.add(n);}render();return;}
+  if(t.dataset.cal!==undefined){const d=+t.dataset.cal;if(d===0){S.calMonth=TODAY.slice(0,7);S.calDay=null;}else S.calMonth=addMonths(S.calMonth,d);render();return;}
+  if(t.dataset.calDay!==undefined){S.calDay=null;render();return;}
+  if(t.dataset.day){S.calDay=t.dataset.day;S.calMonth=t.dataset.day.slice(0,7);render();return;}
+  if(t.dataset.kid){const id=S.selected,kid=t.dataset.kid,st=t.dataset.st;S.kidEntries[id]=S.kidEntries[id]||{};const cur=S.kidEntries[id][kid];if(cur&&cur.st===st){delete S.kidEntries[id][kid];if(!Object.keys(S.kidEntries[id]).length)delete S.kidEntries[id];}else S.kidEntries[id][kid]={st,note:''};save('bad_kidentries',S.kidEntries);openDrawer(id);render();return;}
+  if(t.dataset.open){openDrawer(t.dataset.open);}
+});
+$('#dClose').onclick=closeDrawer;$('#dDone').onclick=closeDrawer;
+$('#overlay').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+$('#drawer').addEventListener('change',e=>{if(e.target.id==='dNote'&&S.selected){S.kidEntries[S.selected]=S.kidEntries[S.selected]||{};S.kidEntries[S.selected].__note=e.target.value;save('bad_kidentries',S.kidEntries);}});
+$('#drawer').addEventListener('input',e=>{if(e.target.id==='dNote'&&S.selected){S.kidEntries[S.selected]=S.kidEntries[S.selected]||{};S.kidEntries[S.selected].__note=e.target.value;save('bad_kidentries',S.kidEntries);}});
+$('#search').oninput=e=>{S.search=e.target.value.trim();render();};
+['onlyFav','onlyKids','onlyUnpaid'].forEach(id=>{$('#'+id).onchange=e=>{S[id]=e.target.checked;render();};});
+$('#btnReset').onclick=()=>{S.regions=new Set(REGIONS);S.statuses.clear();S.search='';S.sort='match';S.horizon='3m';S.onlyFav=S.onlyKids=S.onlyUnpaid=false;$('#search').value='';['onlyFav','onlyKids','onlyUnpaid'].forEach(i=>$('#'+i).checked=false);render();};
+$('#btnTheme').onclick=()=>{const dark=document.documentElement.classList.toggle('dark');S.theme=dark?'dark':'light';localStorage.setItem('bad_theme',S.theme);$('#btnTheme').textContent=dark?'☀️':'🌙';};
+$('#btnExport').onclick=()=>{
+  const head=['賽事','區域','類型','地點','報名起','報名迄','比賽起','比賽迄','狀態','我家小孩','備註'];
+  const rows=EVENTS.filter(inHorizon).map(e=>{const en=S.kidEntries[e.id]||{};return [e.title,e.region,e.type,e.venue,e.regStart,e.regEnd,e.matchStart,e.matchEnd,status(e),Object.entries(en).filter(([k])=>k!=='__note').map(([k,v])=>`${(S.kids.find(x=>x.id===k)||{}).name}:${KID_ST[v.st]?.label||''}`).join('/'),en.__note||''];});
+  const csv='\uFEFF'+[head,...rows].map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`badminton_${TODAY}.csv`;a.click();
+};
+$('#btnAddNote').onclick=()=>{
+  const content=$('#cContent').value.trim();if(!content)return;
+  const now=new Date();const time=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  S.notes.unshift({time,author:$('#cAuthor').value.trim()||'球友',type:$('#cType').value,content});
+  save('bad_notes',S.notes);$('#cContent').value='';renderNotes();
+};
+$('#btnExportNotes').onclick=()=>{
+  const csv='\uFEFF'+[['時間','稱呼','分類','內容'],...S.notes.map(n=>[n.time,n.author,n.type,n.content])].map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`notes_${TODAY}.csv`;a.click();
+};
+$('#btnAddKid').onclick=$('#btnManageKid').onclick=()=>{
+  const name=prompt('要新增的小孩名字？');if(!name||!name.trim())return;
+  if(S.kids.some(k=>k.name===name.trim())){alert('這個名字已經有了。');return;}
+  S.kids.push({id:'k'+Date.now(),name:name.trim()});save('bad_kids',S.kids);render();
+};
+$('#todayLabel').textContent=TODAY;
+if(S.theme==='dark'){document.documentElement.classList.add('dark');$('#btnTheme').textContent='☀️';}
+render();
+</script>
+</body>
+</html>
